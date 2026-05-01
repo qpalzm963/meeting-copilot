@@ -24,11 +24,19 @@ reserved for a future cloud-fallback phase; selecting them today raises
 ``ConfigError`` from the LLM factory.
 """
 
-STTComputeType = Literal["int8", "int8_float16", "float16", "float32"]
+STTComputeType = Literal["int8", "int8_float16", "float16", "bfloat16", "float32"]
 """``faster-whisper`` compute_type values.
 
 Default ``int8`` for CPU inference on Apple Silicon — fast and memory-efficient
-with negligible quality loss for the ``large-v3-turbo`` model.
+with negligible quality loss for the ``large-v3-turbo`` model. ``bfloat16`` is
+the right pick for modern CUDA GPUs (Ampere+).
+"""
+
+STTDevice = Literal["auto", "cpu", "cuda"]
+"""``faster-whisper`` device values.
+
+``auto`` picks GPU if available; on Apple Silicon this falls back to CPU
+(CTranslate2 has no Metal/MPS support yet).
 """
 
 
@@ -63,7 +71,24 @@ class Settings(BaseSettings):
     )
     stt_compute_type: STTComputeType = Field(
         default="int8",
-        description="faster-whisper compute_type. 'int8' is best for CPU.",
+        description="faster-whisper compute_type. 'int8' is best for CPU; "
+        "'bfloat16' for CUDA Ampere+.",
+    )
+    stt_device: STTDevice = Field(
+        default="auto",
+        description="faster-whisper device. 'auto' picks GPU if available.",
+    )
+    stt_beam_size: int = Field(
+        default=5,
+        ge=1,
+        le=10,
+        description="Whisper decoder beam size. Higher = slower + slightly better. "
+        "Set 1 for ~3x speedup on long meetings if accuracy is acceptable.",
+    )
+    stt_vad_filter: bool = Field(
+        default=True,
+        description="Enable Whisper's voice-activity detection to skip silence. "
+        "Set False if VAD is dropping legitimate speech.",
     )
 
     # --- Misc ---

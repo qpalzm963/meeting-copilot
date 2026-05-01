@@ -56,7 +56,14 @@ select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
 ignore = []
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["N802", "N803"]  # Allow non-PEP8 names in tests for fixtures
+"tests/**" = [
+    "N802",   # Allow non-PEP8 names in tests for fixtures
+    "N803",
+    "RUF001", # Allow fullwidth Chinese punctuation in Mandarin test strings
+]
+"scripts/**" = [
+    "RUF001", # Mandarin scripts use fullwidth punctuation by design
+]
 
 [tool.mypy]
 python_version = "3.11"
