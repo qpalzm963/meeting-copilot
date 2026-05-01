@@ -137,9 +137,7 @@ class OllamaClient:
             if isinstance(e, openai.APIStatusError) and e.response is not None:
                 body = e.response.text
                 detail = f" body={body[:500]!r}"
-            raise LLMError(
-                f"Ollama request to model {self._model!r} failed: {e}{detail}"
-            ) from e
+            raise LLMError(f"Ollama request to model {self._model!r} failed: {e}{detail}") from e
 
         if response is None:
             raise LLMError("Ollama retry loop exited without producing a response")

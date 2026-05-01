@@ -13,8 +13,10 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from meeting_copilot.errors import ConfigError
 
 LLMProvider = Literal["ollama", "anthropic", "openai"]
 """Supported LLM provider identifiers.
@@ -108,5 +110,15 @@ def get_settings() -> Settings:
 
     Cached so callers can invoke this freely. In tests, call
     ``get_settings.cache_clear()`` after mutating environment variables.
+
+    Translates :class:`pydantic.ValidationError` (from a malformed env var
+    or ``.env`` entry) into :class:`~meeting_copilot.errors.ConfigError`
+    so the CLI and FastAPI receiver can map "user broke their config" to
+    a single domain-aware error type with its own exit code / HTTP status.
     """
-    return Settings()
+    try:
+        return Settings()
+    except ValidationError as e:
+        raise ConfigError(
+            f"Invalid configuration in environment / .env: {e}"
+        ) from e

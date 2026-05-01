@@ -68,6 +68,12 @@ ignore = []
     "E501",   # Prompt strings are natural prose; line length not meaningful
     "RUF001", # Bilingual prompts may use fullwidth punctuation
 ]
+"meeting_copilot/formatters/**" = [
+    "RUF001", # Markdown headings and labels use fullwidth punctuation
+]
+"meeting_copilot/cli.py" = [
+    "RUF001", # CLI status messages mix fullwidth Chinese punctuation
+]
 
 [tool.mypy]
 python_version = "3.11"

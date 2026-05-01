@@ -41,6 +41,7 @@ def _no_retry_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(retry_module, "wait_exponential", lambda **_: tenacity.wait_none())
 
+
 # --- fixtures ---------------------------------------------------------------
 
 
