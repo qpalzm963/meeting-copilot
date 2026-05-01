@@ -80,11 +80,14 @@ meeting_copilot/
 ├── formatters/        # Markdown 輸出（Phase 3）
 ├── pipeline.py        # 端到端編排（Phase 3）
 └── cli.py             # typer app（Phase 3）
-docs/plans/            # 已備妥但未開工的 phase 計畫
+docs/plans/            # 已備妥但未開工的 phase 計畫 + roadmap
+├── roadmap.md         # 整體狀態 + Phase 4/5/6 todo + 跨 phase 優化 + 設計決策快速參考
 └── speaker-diarization.md  # Phase 3.5 — 說話人分離（dogfood 後決定要不要做）
 ```
 
 ## 後續路線圖
+
+完整 todo 清單、跨 phase 優化、模型升級路徑、guardrails 都在 [`docs/plans/roadmap.md`](docs/plans/roadmap.md)。下表是高階摘要：
 
 | Phase | 狀態 | 說明 |
 |-------|------|------|
@@ -93,6 +96,6 @@ docs/plans/            # 已備妥但未開工的 phase 計畫
 | 2 | ✅ Shipped | LLM 抽取（Ollama） |
 | 3 | ✅ Shipped | CLI + Markdown — **MVP** |
 | 3.5 | 📋 Planned | [Speaker Diarization](docs/plans/speaker-diarization.md) — 識別誰在講話，提升 Action Item owner 精度 |
-| 4 | 📋 Future | FastAPI receiver |
-| 5 | 📋 Future | GitLab/Jira connector |
-| 6 | 📋 Future | Slack/Teams bot |
+| 4 | 📋 Planned | [FastAPI receiver](docs/plans/roadmap.md#phase-4--fastapi-receiver) |
+| 5 | 📋 Planned | [GitLab/Jira connector](docs/plans/roadmap.md#phase-5--gitlab--jira-connector) |
+| 6 | 📋 Planned | [Slack/Teams bot](docs/plans/roadmap.md#phase-6--slack--teams-bot) |
