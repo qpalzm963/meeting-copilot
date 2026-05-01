@@ -232,9 +232,7 @@ class FasterWhisperEngine:
                     compute_type=self._compute_type,
                 )
             except Exception as e:
-                raise STTError(
-                    f"Failed to load Whisper model {self._model_name!r}: {e}"
-                ) from e
+                raise STTError(f"Failed to load Whisper model {self._model_name!r}: {e}") from e
 
             return self._model
 

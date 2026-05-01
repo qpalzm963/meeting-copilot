@@ -323,9 +323,7 @@ class TestFasterWhisperEngineLazyLoad:
 
         monkeypatch.setattr("faster_whisper.WhisperModel", _factory, raising=True)
 
-        engine = FasterWhisperEngine(
-            model_name="medium", compute_type="int8", device="cpu"
-        )
+        engine = FasterWhisperEngine(model_name="medium", compute_type="int8", device="cpu")
 
         engine.transcribe(audio)
         engine.transcribe(audio)
@@ -444,7 +442,5 @@ class TestFasterWhisperIntegration:
         # a degraded transcription should fail visibly, not silently pass.
         keywords = ["小明", "API", "會議", "下週", "登入"]
         hits = sum(1 for kw in keywords if kw in transcript.text)
-        assert hits >= 2, (
-            f"expected ≥2 keywords in transcript, got {hits}: {transcript.text!r}"
-        )
+        assert hits >= 2, f"expected ≥2 keywords in transcript, got {hits}: {transcript.text!r}"
         assert len(transcript.text) >= 10

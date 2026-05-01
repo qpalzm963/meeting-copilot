@@ -30,3 +30,13 @@ class LLMError(MeetingCopilotError):
 
 class ExtractionError(MeetingCopilotError):
     """Raised when the LLM responded but output failed schema validation after retry."""
+
+
+class ProviderNotImplementedError(MeetingCopilotError):
+    """Raised when ``LLM_PROVIDER`` selects a backend that is reserved for a future phase.
+
+    Distinct from :class:`ConfigError` because the user has not misconfigured —
+    they've selected a feature that hasn't been built yet. The CLI can map
+    this to a different exit code so docs / monitoring can distinguish
+    "fix your env" from "wait for a release".
+    """

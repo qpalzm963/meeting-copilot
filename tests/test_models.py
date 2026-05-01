@@ -17,7 +17,13 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from pydantic import ValidationError
 
-from meeting_copilot.models import Segment, Transcript
+from meeting_copilot.models import (
+    DUE_DATE_TBD,
+    ActionItem,
+    MeetingNotes,
+    Segment,
+    Transcript,
+)
 
 
 class TestSegment:
@@ -92,20 +98,12 @@ class TestTranscript:
             Transcript(text="", language="en", duration_seconds=-1.0)
 
     def test_language_probability_must_be_in_unit_interval(self) -> None:
-        Transcript(
-            text="x", language="en", duration_seconds=1.0, language_probability=0.0
-        )
-        Transcript(
-            text="x", language="en", duration_seconds=1.0, language_probability=1.0
-        )
+        Transcript(text="x", language="en", duration_seconds=1.0, language_probability=0.0)
+        Transcript(text="x", language="en", duration_seconds=1.0, language_probability=1.0)
         with pytest.raises(ValidationError):
-            Transcript(
-                text="x", language="en", duration_seconds=1.0, language_probability=1.5
-            )
+            Transcript(text="x", language="en", duration_seconds=1.0, language_probability=1.5)
         with pytest.raises(ValidationError):
-            Transcript(
-                text="x", language="en", duration_seconds=1.0, language_probability=-0.1
-            )
+            Transcript(text="x", language="en", duration_seconds=1.0, language_probability=-0.1)
 
     def test_segments_in_chronological_order(self) -> None:
         t = Transcript(
@@ -195,3 +193,150 @@ class TestTranscript:
         assert t.language_probability is None
         # created_at gets a default; just check it's recent.
         assert datetime.now(UTC) - t.created_at < timedelta(seconds=5)
+
+
+# --- Phase 2 additions ------------------------------------------------------
+
+
+class TestActionItem:
+    def test_minimal_valid_action_item(self) -> None:
+        a = ActionItem(owner="小明", task="完成登入 API")
+        assert a.owner == "小明"
+        assert a.task == "完成登入 API"
+        assert a.due_date == DUE_DATE_TBD
+
+    def test_due_date_defaults_to_tbd_constant(self) -> None:
+        a = ActionItem(owner="小明", task="x")
+        assert a.due_date == "TBD"
+
+    def test_iso_due_date_detected(self) -> None:
+        a = ActionItem(owner="小明", task="x", due_date="2026-05-15")
+        assert a.has_iso_due_date is True
+
+    def test_relative_due_date_not_iso(self) -> None:
+        a = ActionItem(owner="小明", task="x", due_date="下週五前")
+        assert a.has_iso_due_date is False
+
+    def test_tbd_is_not_iso(self) -> None:
+        assert ActionItem(owner="x", task="x").has_iso_due_date is False
+
+    def test_malformed_iso_not_iso(self) -> None:
+        for bad in ["2026/05/15", "26-05-15", "2026-5-15", "5/15/2026"]:
+            assert ActionItem(owner="x", task="x", due_date=bad).has_iso_due_date is False
+
+    def test_invalid_calendar_iso_rejected(self) -> None:
+        """Phase 2 review #8: calendar validity matters too."""
+        from datetime import date
+
+        # Shape passes regex; date.fromisoformat rejects → has_iso_due_date is False.
+        a = ActionItem(owner="x", task="x", due_date="2026-13-99")
+        assert a.has_iso_due_date is False
+        assert a.parsed_due_date is None
+
+        # And valid ISO produces a proper date object.
+        a2 = ActionItem(owner="x", task="x", due_date="2026-05-15")
+        assert a2.parsed_due_date == date(2026, 5, 15)
+
+    def test_parsed_due_date_for_non_iso(self) -> None:
+        """Free Chinese phrases and TBD return None — Phase 5 connectors rely on this."""
+        assert ActionItem(owner="x", task="x", due_date="下週五前").parsed_due_date is None
+        assert ActionItem(owner="x", task="x", due_date="TBD").parsed_due_date is None
+
+    def test_owner_strip(self) -> None:
+        a = ActionItem(owner="  小明  ", task="x")
+        assert a.owner == "小明"
+
+    def test_empty_owner_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            ActionItem(owner="", task="x")
+
+    def test_empty_task_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            ActionItem(owner="x", task="")
+
+    def test_whitespace_only_due_date_rejected(self) -> None:
+        # The strip validator runs first; result is empty string; min_length=1 fails.
+        with pytest.raises(ValidationError):
+            ActionItem(owner="x", task="x", due_date="   ")
+
+    def test_action_item_is_frozen(self) -> None:
+        a = ActionItem(owner="小明", task="x")
+        with pytest.raises(ValidationError):
+            a.owner = "y"  # type: ignore[misc]
+
+
+class TestMeetingNotes:
+    def _items(self) -> list[ActionItem]:
+        return [ActionItem(owner="小明", task="完成 API")]
+
+    def test_minimal_valid_meeting_notes(self) -> None:
+        n = MeetingNotes(
+            summary_bullets=["a", "b", "c"],
+            action_items=self._items(),
+        )
+        assert len(n.summary_bullets) == 3
+        assert n.language == "zh-Hant"
+        assert n.extracted_at.tzinfo is UTC
+
+    def test_default_extracted_at_is_utc_now(self) -> None:
+        before = datetime.now(UTC)
+        n = MeetingNotes(summary_bullets=["a"], action_items=[])
+        after = datetime.now(UTC)
+        assert before <= n.extracted_at <= after
+
+    def test_one_summary_bullet_is_allowed(self) -> None:
+        # Phase 2 review #7: short standups produce few bullets; we don't
+        # force the LLM to fabricate. min_length=1.
+        n = MeetingNotes(summary_bullets=["only takeaway"], action_items=[])
+        assert len(n.summary_bullets) == 1
+
+    def test_empty_summary_bullets_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            MeetingNotes(summary_bullets=[], action_items=[])
+
+    def test_too_many_summary_bullets_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            MeetingNotes(summary_bullets=[f"b{i}" for i in range(8)], action_items=[])
+
+    def test_summary_bullets_stripped(self) -> None:
+        n = MeetingNotes(
+            summary_bullets=["  a  ", "b", "c"],
+            action_items=[],
+        )
+        assert n.summary_bullets[0] == "a"
+
+    def test_empty_summary_bullet_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="empty"):
+            MeetingNotes(
+                summary_bullets=["a", "  ", "c"],  # whitespace strips to empty
+                action_items=[],
+            )
+
+    def test_action_items_default_to_empty_list(self) -> None:
+        n = MeetingNotes(summary_bullets=["a", "b", "c"])
+        assert n.action_items == []
+
+    def test_meeting_notes_is_frozen(self) -> None:
+        n = MeetingNotes(summary_bullets=["a", "b", "c"], action_items=[])
+        with pytest.raises(ValidationError):
+            n.language = "en"  # type: ignore[misc]
+
+    def test_json_roundtrip_preserves_data(self) -> None:
+        original = MeetingNotes(
+            summary_bullets=["重點 1", "重點 2", "重點 3"],
+            action_items=[
+                ActionItem(owner="小明", task="完成 API", due_date="2026-05-15"),
+                ActionItem(owner="未指派", task="等回覆", due_date="TBD"),
+            ],
+            language="zh-Hant",
+        )
+        round_tripped = MeetingNotes.model_validate_json(original.model_dump_json())
+        assert round_tripped == original
+
+    def test_schema_is_pydantic_compatible(self) -> None:
+        # The extractor uses model_json_schema(); make sure it produces a dict
+        # with the keys the prompt builder expects to embed.
+        schema = MeetingNotes.model_json_schema()
+        assert "properties" in schema
+        assert "summary_bullets" in schema["properties"]
+        assert "action_items" in schema["properties"]

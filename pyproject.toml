@@ -64,6 +64,10 @@ ignore = []
 "scripts/**" = [
     "RUF001", # Mandarin scripts use fullwidth punctuation by design
 ]
+"meeting_copilot/prompts/**" = [
+    "E501",   # Prompt strings are natural prose; line length not meaningful
+    "RUF001", # Bilingual prompts may use fullwidth punctuation
+]
 
 [tool.mypy]
 python_version = "3.11"
