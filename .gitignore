@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+build/
+dist/
+
+# uv
+.venv/
+.python-version-system
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Environment
+.env
+.env.local
+
+# Test / coverage artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Project-specific
+samples/*
+!samples/.gitkeep
+data/
+
+# Generated audio / notes
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.ogg
+*.webm
+*.aiff
