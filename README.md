@@ -80,4 +80,19 @@ meeting_copilot/
 ├── formatters/        # Markdown 輸出（Phase 3）
 ├── pipeline.py        # 端到端編排（Phase 3）
 └── cli.py             # typer app（Phase 3）
+docs/plans/            # 已備妥但未開工的 phase 計畫
+└── speaker-diarization.md  # Phase 3.5 — 說話人分離（dogfood 後決定要不要做）
 ```
+
+## 後續路線圖
+
+| Phase | 狀態 | 說明 |
+|-------|------|------|
+| 0 | ✅ Shipped | 鷹架 |
+| 1 | ✅ Shipped | STT（faster-whisper） |
+| 2 | ✅ Shipped | LLM 抽取（Ollama） |
+| 3 | ✅ Shipped | CLI + Markdown — **MVP** |
+| 3.5 | 📋 Planned | [Speaker Diarization](docs/plans/speaker-diarization.md) — 識別誰在講話，提升 Action Item owner 精度 |
+| 4 | 📋 Future | FastAPI receiver |
+| 5 | 📋 Future | GitLab/Jira connector |
+| 6 | 📋 Future | Slack/Teams bot |
